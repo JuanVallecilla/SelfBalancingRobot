@@ -1,0 +1,39 @@
+name: Robot
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  sketch:
+    name: Compile the sketch for the Mega 2560
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: arduino:avr:mega
+          sketch-paths: |
+            - selfBalance
+          libraries: |
+            - name: MPU6050
+            - name: NewPing
+          enable-warnings-report: true
+
+  simulator:
+    name: Simulator tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
