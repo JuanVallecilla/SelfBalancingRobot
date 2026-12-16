@@ -109,8 +109,23 @@ button.primary:hover {
   background: radial-gradient(circle at 50% 40%, #2b2f35, #15181c 70%);
 }
 
+.stage-message > div {
+  max-width: 380px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--glass);
+  border: 1px solid var(--line);
+}
+
 .stage-message strong {
   color: var(--text);
+}
+
+@media (min-width: 861px) {
+  /* centre it in the space right of the readouts */
+  .stage-message {
+    padding-left: 348px;
+  }
 }
 
 .scope {
