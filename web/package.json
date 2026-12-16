@@ -1,0 +1,21 @@
+{
+  "name": "self-balancing-robot-sim",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Browser simulator that runs the robot's Arduino sketch (compiled to WebAssembly) against a physics model, in three.js.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build && node scripts/single-file.mjs",
+    "build:firmware": "node firmware/build.mjs",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}
