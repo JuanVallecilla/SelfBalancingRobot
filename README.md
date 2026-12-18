@@ -1,3 +1,10 @@
+> **Simulator:** [`web/`](web/) is a 3D browser simulation of this robot that runs its actual
+> Arduino sketch, compiled to WebAssembly, against a physics model of the chassis, motors and
+> sensors. Push it around, tune the PID gains live and compare the first version of the code
+> with the improved one. `cd web && npm install && npm run dev`, or see [web/README.md](web/README.md).
+>
+> <img src="Images/simulator.png" alt="The simulator: the robot balancing in 3D, live readouts, a scope of tilt and motor PWM, and gain sliders">
+
 ## I Introduction
 
 The inverted pendulum model has been used to
@@ -249,4 +256,62 @@ Balancing-Robot-1/
 https://maker.pro/arduino/projects/build-
 arduino-self-balancing-robot
 ```
+
+## VII Firmware v2
+
+`selfBalance/selfBalance.ino` has been reworked. The wiring, the MPU-6050 offsets and the
+gains are the same, and the controller uses the same PID maths as the PID_v1 library, so it
+should behave like the first version, only steadier. The first version is kept in
+[`web/firmware/original/`](web/firmware/original/selfBalance.ino) for comparison.
+
+| What changed | Why |
+| --- | --- |
+| The L298N direction pins stay outputs | `pinMode(IN1, LOW)` in the first version means `pinMode(IN1, INPUT)`: it turned the four direction pins back into inputs right after setting them up, so every `digitalWrite()` only switched the pin's weak internal pull-up resistor. |
+| One control step per MPU-6050 sample | The DMP delivers an angle every 10 ms. The first version ran the PID on its own timer, skipped it whenever a sample was waiting, and spent up to 5 ms of every loop waiting for the HC-SR04 echo, so the PID ran every 10 to 20 ms on stale angles. v2 steps once per sample and pings the HC-SR04 every 10th step, right after a control step. |
+| No wind-up while it lies down | The first version kept integrating while lying on the floor, so its integral was stuck at the limit when you picked it up. That is likely why it had to start from its front (Figure 7): in the simulator it only gets up from that side. v2 starts each balance with a clean integral. |
+| Motors cut out when it falls, and come back when you stand it up | 30° either side of the setpoint, or 15° for a whole second (leaning on a wall). It starts again once you hold it within 8° of upright. |
+| Deadband compensation | The 280 RPM gear motors don't turn below a PWM of about 30, so v2 adds 30 to every non-zero command and small corrections move the wheels. |
+| Holds its position | A slow outer loop leans against rolling away and learns the true balance point, so a setpoint that is a little off, or a battery that moved, no longer sends it across the room. |
+| Live tuning over USB | Gains can be changed from the Serial Monitor without uploading again (below). |
+| Smaller fixes | No PID_v1 or HCSR04 library needed, I2C at 400 kHz, the MPU-6050 FIFO is polled (the INT wire to pin 2 is no longer needed), and telemetry never blocks the control loop. |
+
+Libraries: **MPU6050** by Electronic Cats (includes I2Cdev) and **NewPing**, both in the
+Arduino Library Manager. Board: Arduino Mega or Mega 2560.
+
+## VIII Tuning over USB
+
+Open the Serial Monitor at 115200 baud with the line ending set to "Newline" and send:
+
+| Send | What it does |
+| --- | --- |
+| `?` | Prints the current settings as code you can paste over the defaults, and the commands |
+| `kp 20`, `ki 140`, `kd 1.2` | Sets a PID gain |
+| `sp` | Uses the current angle as the setpoint: hold the robot at its balance point first |
+| `sp 181.5` | Sets the setpoint to a number |
+| `db 30` | Deadband: the smallest PWM that turns the wheels |
+| `ks 0.02`, `kt 0.03` | Outer loop: speed lean and trim rate (`0` turns either off) |
+| `log 0`, `log 1` | Stops or starts the `angle: target: pwm: cm:` lines (every 50 ms, for the Serial Plotter) |
+| `motor 40` | While it is lying down, spins the wheels at PWM 40 for one second |
+
+Nothing is saved on the board: when you like the numbers, send `?` and paste the printed
+block over the defaults at the top of the sketch.
+
+## IX Checking v2 on the real robot
+
+The simulator runs the same code, but its masses, motor figures and friction are estimates
+from the parts list and photos. Things to check on the robot itself:
+
+1. **Direction.** v2 drives the pins exactly as the first version did. Hold the robot and tip
+   it forward: the wheels should roll forward, under it. If they roll away from the fall, swap
+   the two leads of each motor.
+2. **Gains.** With the direction pins now driven properly, the motors respond more firmly. If
+   it buzzes or shakes quickly, lower `kp` (and `kd`) a little at a time.
+3. **Deadband.** Lay the robot down and try `motor 20`, `motor 30`, `motor 40`. Set `db` to
+   the smallest value that turns the wheels.
+4. **Setpoint.** Hold it at its balance point and send `sp`.
+5. **Starting.** It starts once you hold it within 8° of upright, from either side.
+6. **Wandering.** If it sways slowly back and forth, lower `ks` and `kt`. `ks 0` and `kt 0`
+   switch the outer loop off.
+7. **I2C.** If it prints `MPU6050 not responding` or the angle jumps, change
+   `Wire.setClock(400000)` to `100000` (long wires to the MPU-6050 may need it).
 

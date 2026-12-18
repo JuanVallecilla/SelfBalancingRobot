@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Self-balancing robot simulator</title>
+    <meta
+      name="description"
+      content="Push a self-balancing robot around in 3D. The robot's real Arduino sketch runs in the browser, compiled to WebAssembly, against a physics model of the chassis, motors and sensors."
+    />
+    <meta name="theme-color" content="#14171b" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='9' cy='24' r='6' fill='%232dd4bf'/%3E%3Ccircle cx='23' cy='24' r='6' fill='%232dd4bf'/%3E%3Crect x='12' y='3' width='8' height='18' rx='2' fill='%23f5f5f4'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <div class="stage-wrap">
+        <canvas id="stage" class="stage" aria-label="3D view of the robot. Drag it to push it."></canvas>
+        <div class="stage-message" id="stage-message" hidden></div>
+
+        <div class="overlay-left">
+          <header class="brand glass">
+            <h1>Self-balancing robot</h1>
+            <p>
+              The robot's Arduino sketch, compiled to WebAssembly, running on a simulated Mega with its
+              MPU-6050, L298N and HC-SR04.
+            </p>
+          </header>
+
+          <section class="hud glass" aria-label="Live readouts">
+            <div class="status" id="status"><span class="dot"></span><span id="status-text">Loading…</span></div>
+            <dl class="readouts">
+              <div><dt>Tilt from balance</dt><dd id="r-tilt">–</dd></div>
+              <div><dt>Sketch reads</dt><dd id="r-angle">–</dd></div>
+              <div><dt>Motors</dt><dd id="r-motor">–</dd></div>
+              <div><dt>Control period</dt><dd id="r-loop">–</dd></div>
+              <div><dt>HC-SR04</dt><dd id="r-sonar">–</dd></div>
+              <div><dt>Travelled</dt><dd id="r-travel">–</dd></div>
+            </dl>
+            <p class="notice" id="pin-bug" hidden></p>
+            <p class="notice" id="hud-note" hidden></p>
+          </section>
+        </div>
+
+        <div class="fw-switch glass" role="radiogroup" aria-label="Firmware running on the Arduino">
+          <button type="button" role="radio" data-fw="original" aria-checked="false">
+            First version <span>2022</span>
+          </button>
+          <button type="button" role="radio" data-fw="improved" aria-checked="true">
+            Improved <span>v2</span>
+          </button>
+        </div>
+
+        <div class="actions glass">
+          <button type="button" id="btn-stand" class="primary">Stand it up</button>
+          <button type="button" id="btn-push-back" aria-label="Push it backward">◀ Push</button>
+          <button type="button" id="btn-push-fwd" aria-label="Push it forward">Push ▶</button>
+          <button type="button" id="btn-pause" aria-pressed="false">Pause</button>
+        </div>
+        <p class="hint" id="hint">Drag the robot to push it.</p>
+      </div>
+
+      <section class="scope" aria-label="Scope: last 8 seconds">
+        <canvas id="scope"></canvas>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <aside class="panel" aria-label="Controls">
+        <nav class="tabs" role="tablist">
+          <button type="button" role="tab" data-tab="tune" aria-selected="true">Tune</button>
+          <button type="button" role="tab" data-tab="world" aria-selected="false">Robot</button>
+          <button type="button" role="tab" data-tab="serial" aria-selected="false">Serial</button>
+          <button type="button" role="tab" data-tab="code" aria-selected="false">Code</button>
+        </nav>
+
+        <div class="tab" data-tab="tune" role="tabpanel">
+          <p class="note" id="tune-note"></p>
+          <div class="sliders" id="tune-sliders"></div>
+          <div class="row">
+            <button type="button" id="btn-defaults">Sketch defaults</button>
+            <button type="button" id="btn-copy-tuning">Copy as Arduino code</button>
+          </div>
+        </div>
+
+        <div class="tab" data-tab="world" role="tabpanel" hidden>
+          <p class="note">The robot as built: estimates from the parts list and photos in the README.</p>
+          <div class="sliders" id="world-sliders"></div>
+          <div class="row">
+            <button type="button" id="btn-reboot">Reset the Arduino</button>
+            <button type="button" id="btn-start-over">Start over</button>
+          </div>
+          <div class="row speed-row">
+            <span id="speed-label">Simulation speed</span>
+            <div class="speed" role="radiogroup" aria-labelledby="speed-label">
+              <button type="button" role="radio" data-speed="0.25" aria-checked="false">¼×</button>
+              <button type="button" role="radio" data-speed="0.5" aria-checked="false">½×</button>
+              <button type="button" role="radio" data-speed="1" aria-checked="true">1×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab" data-tab="serial" role="tabpanel" hidden>
+          <p class="note" id="serial-note">Serial Monitor at 115200 baud.</p>
+          <pre class="serial-log" id="serial-log" aria-live="off"></pre>
+          <form class="serial-form" id="serial-form" autocomplete="off">
+            <input id="serial-input" type="text" spellcheck="false" placeholder="kp 20" aria-label="Send to the Arduino" />
+            <button type="submit">Send</button>
+          </form>
+          <div class="chips" id="serial-chips"></div>
+        </div>
+
+        <div class="tab" data-tab="code" role="tabpanel" hidden>
+          <p class="note" id="code-note"></p>
+          <pre class="code"><code id="code"></code></pre>
+        </div>
+      </aside>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
